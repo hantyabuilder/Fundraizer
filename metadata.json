@@ -1,0 +1,6 @@
+{
+  "name": "AmanahFund — Manajemen Fundraising Yayasan",
+  "description": "Platform manajemen penggalangan dana, CRM donatur, pencatatan transaksi, dan transparansi penyaluran dana yayasan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

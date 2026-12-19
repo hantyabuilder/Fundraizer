@@ -1,0 +1,477 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Profil pengguna staf atau admin yayasan yang terautentikasi.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "UID Firebase Auth pengguna.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama lengkap pengguna.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Alamat email terverifikasi.",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL foto profil pengguna.",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"],
+          "description": "Peran akses pengguna di dalam workspace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil terakhir."
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "role", "createdAt", "updatedAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Daftar UID administrator yayasan dengan hak akses penuh.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "addedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Program atau kampanye penggalangan dana yayasan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Pendidikan", "Kesehatan", "Air Bersih", "Kemanusiaan", "Pemberdayaan"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "targetAmount": {
+          "type": "number",
+          "description": "Target nominal dana dalam Rupiah."
+        },
+        "collectedAmount": {
+          "type": "number",
+          "description": "Total dana terverifikasi yang terkumpul."
+        },
+        "disbursedAmount": {
+          "type": "number",
+          "description": "Total dana yang sudah tersalurkan."
+        },
+        "donorCount": {
+          "type": "number",
+          "description": "Jumlah donasi terverifikasi pada kampanye ini."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draf", "aktif", "selesai"]
+        },
+        "deadline": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "description",
+        "targetAmount",
+        "collectedAmount",
+        "disbursedAmount",
+        "donorCount",
+        "status",
+        "deadline",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Donor": {
+      "title": "Donor",
+      "description": "Data donatur yayasan beserta riwayat kontribusi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "segment": {
+          "type": "string",
+          "enum": ["Individu", "Korporasi", "Komunitas"]
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "totalDonated": {
+          "type": "number"
+        },
+        "donationCount": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "email",
+        "phone",
+        "segment",
+        "address",
+        "totalDonated",
+        "donationCount",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Transaksi donasi masuk ke kampanye yayasan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiptCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "campaignId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "campaignTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "donorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "donorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "amount": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Transfer Bank", "QRIS", "Virtual Account", "Tunai"]
+        },
+        "donationDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["menunggu", "terverifikasi", "dibatalkan"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "receiptCode",
+        "campaignId",
+        "campaignTitle",
+        "donorId",
+        "donorName",
+        "amount",
+        "paymentMethod",
+        "donationDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Disbursement": {
+      "title": "Disbursement",
+      "description": "Catatan penyaluran dan realisasi dana ke program penerima manfaat.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "referenceCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "campaignId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "campaignTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "recipient": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "programCategory": {
+          "type": "string",
+          "enum": [
+            "Beasiswa & Pendidikan",
+            "Layanan Kesehatan",
+            "Infrastruktur Air",
+            "Bantuan Pangan",
+            "Operasional Program"
+          ]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "disbursedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["diajukan", "disetujui", "tersalurkan"]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "referenceCode",
+        "campaignId",
+        "campaignTitle",
+        "recipient",
+        "programCategory",
+        "amount",
+        "disbursedDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceSetting": {
+      "title": "WorkspaceSetting",
+      "description": "Pengaturan identitas yayasan untuk kwitansi dan status inisialisasi data contoh.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "foundationName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "legalNumber": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "officeAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "bankAccount": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "sampleSeeded": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "foundationName",
+        "legalNumber",
+        "officeAddress",
+        "bankAccount",
+        "sampleSeeded",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Profil pengguna terautentikasi dan peran akses."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Registri administrator yayasan."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Koleksi kampanye penggalangan dana yayasan."
+    },
+    "/donors/{donorId}": {
+      "schema": { "$ref": "#/entities/Donor" },
+      "description": "Koleksi data CRM donatur yayasan (berisi PII, terisolasi per pemilik/admin)."
+    },
+    "/donations/{donationId}": {
+      "schema": { "$ref": "#/entities/Donation" },
+      "description": "Koleksi transaksi donasi masuk."
+    },
+    "/disbursements/{disbursementId}": {
+      "schema": { "$ref": "#/entities/Disbursement" },
+      "description": "Koleksi pencatatan penyaluran dana program."
+    },
+    "/workspaceSettings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSetting" },
+      "description": "Pengaturan profil yayasan dan flag sampleSeeded per pemilik workspace."
+    }
+  }
+}
