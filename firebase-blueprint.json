@@ -104,20 +104,16 @@
           "maxLength": 1500
         },
         "targetAmount": {
-          "type": "number",
-          "description": "Target nominal dana dalam Rupiah."
+          "type": "number"
         },
         "collectedAmount": {
-          "type": "number",
-          "description": "Total dana terverifikasi yang terkumpul."
+          "type": "number"
         },
         "disbursedAmount": {
-          "type": "number",
-          "description": "Total dana yang sudah tersalurkan."
+          "type": "number"
         },
         "donorCount": {
-          "type": "number",
-          "description": "Jumlah donasi terverifikasi pada kampanye ini."
+          "type": "number"
         },
         "status": {
           "type": "string",
@@ -442,6 +438,188 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdGrantAccount": {
+      "title": "AdGrantAccount",
+      "description": "Konfigurasi akun Google Ads Grant for Nonprofit dan ringkasan sinkronisasi terakhir.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{10}$"
+        },
+        "loginCustomerId": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "accountName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "currencyCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 10
+        },
+        "monthlyGrantCapUsd": {
+          "type": "number"
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "totalImpressions": {
+          "type": "number"
+        },
+        "totalClicks": {
+          "type": "number"
+        },
+        "averageCtr": {
+          "type": "number"
+        },
+        "totalSpendUsd": {
+          "type": "number"
+        },
+        "totalConversions": {
+          "type": "number"
+        },
+        "lowQualityKeywords": {
+          "type": "number"
+        },
+        "singleWordKeywords": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "loginCustomerId",
+        "accountName",
+        "currencyCode",
+        "monthlyGrantCapUsd",
+        "lastSyncedAt",
+        "totalImpressions",
+        "totalClicks",
+        "averageCtr",
+        "totalSpendUsd",
+        "totalConversions",
+        "lowQualityKeywords",
+        "singleWordKeywords",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdGrantCampaign": {
+      "title": "AdGrantCampaign",
+      "description": "Kampanye iklan Google Ads Grant yang tersinkronisasi dan terhubung ke program fundraising.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{10}$"
+        },
+        "googleCampaignId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ENABLED", "PAUSED", "REMOVED"]
+        },
+        "biddingStrategy": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "dailyBudgetUsd": {
+          "type": "number"
+        },
+        "impressions": {
+          "type": "number"
+        },
+        "clicks": {
+          "type": "number"
+        },
+        "ctr": {
+          "type": "number"
+        },
+        "spendUsd": {
+          "type": "number"
+        },
+        "conversions": {
+          "type": "number"
+        },
+        "linkedCampaignId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedCampaignTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "landingUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "customerId",
+        "googleCampaignId",
+        "name",
+        "status",
+        "biddingStrategy",
+        "dailyBudgetUsd",
+        "impressions",
+        "clicks",
+        "ctr",
+        "spendUsd",
+        "conversions",
+        "linkedCampaignId",
+        "linkedCampaignTitle",
+        "landingUrl",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -472,6 +650,14 @@
     "/workspaceSettings/{userId}": {
       "schema": { "$ref": "#/entities/WorkspaceSetting" },
       "description": "Pengaturan profil yayasan dan flag sampleSeeded per pemilik workspace."
+    },
+    "/adGrantAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/AdGrantAccount" },
+      "description": "Konfigurasi dan metrik akun Google Ads Grant for Nonprofit."
+    },
+    "/adGrantCampaigns/{adCampaignId}": {
+      "schema": { "$ref": "#/entities/AdGrantCampaign" },
+      "description": "Kampanye iklan Google Ads Grant yang tersinkronisasi dan ditautkan ke kampanye fundraising."
     }
   }
 }

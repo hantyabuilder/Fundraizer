@@ -22,6 +22,9 @@ import {
   SCHEMA_LIMITS,
 } from '../lib/validation';
 import type {
+  AdGrantAccount,
+  AdGrantCampaign,
+  AdGrantCampaignStatus,
   Campaign,
   CampaignCategory,
   CampaignStatus,
@@ -35,6 +38,7 @@ import type {
   ProgramCategory,
   WorkspaceSetting,
 } from '../types/fundraising';
+import type { GoogleAdsSyncPayload } from './googleAdsService';
 
 export const GENERATED_CAMPAIGN_IMAGES = [
   '/src/assets/images/campaign_education_school_1797652028157.jpg',
@@ -51,6 +55,8 @@ export function subscribeWorkspaceData(
     onDonations: (items: Donation[]) => void;
     onDisbursements: (items: Disbursement[]) => void;
     onSettings: (settings: WorkspaceSetting | null) => void;
+    onAdGrantAccounts: (items: AdGrantAccount[]) => void;
+    onAdGrantCampaigns: (items: AdGrantCampaign[]) => void;
   }
 ): () => void {
   const scopeConstraints: QueryConstraint[] = isAdmin
@@ -117,12 +123,40 @@ export function subscribeWorkspaceData(
       handleFirestoreError(err, OperationType.GET, `workspaceSettings/${uid}`)
   );
 
+  const unsubAdAccounts = onSnapshot(
+    query(collection(db, 'adGrantAccounts'), ...scopeConstraints),
+    (snap) => {
+      const items = snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<AdGrantAccount, 'id'>),
+      }));
+      callbacks.onAdGrantAccounts(items);
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'adGrantAccounts')
+  );
+
+  const unsubAdCampaigns = onSnapshot(
+    query(collection(db, 'adGrantCampaigns'), ...scopeConstraints),
+    (snap) => {
+      const items = snap.docs
+        .map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<AdGrantCampaign, 'id'>),
+        }))
+        .sort((a, b) => b.impressions - a.impressions);
+      callbacks.onAdGrantCampaigns(items);
+    },
+    (err) => handleFirestoreError(err, OperationType.LIST, 'adGrantCampaigns')
+  );
+
   return () => {
     unsubCampaigns();
     unsubDonors();
     unsubDonations();
     unsubDisbursements();
     unsubSettings();
+    unsubAdAccounts();
+    unsubAdCampaigns();
   };
 }
 
@@ -804,3 +838,192 @@ export async function seedSampleFoundationData(
     handleFirestoreError(err, OperationType.WRITE, 'batch/seedSampleFoundationData');
   }
 }
+
+// --- Google Ad Grants Persistence ---
+export async function saveSyncedAdGrantData(
+  uid: string,
+  payload: GoogleAdsSyncPayload,
+  existingAccount: AdGrantAccount | undefined,
+  existingCampaigns: AdGrantCampaign[]
+): Promise<void> {
+  const batch = writeBatch(db);
+  const accDocId = existingAccount?.id || `${uid}_${payload.account.customerId}`;
+  const accRef = doc(db, 'adGrantAccounts', accDocId);
+
+  const accountFields = {
+    customerId: payload.account.customerId,
+    loginCustomerId: payload.account.loginCustomerId,
+    accountName: clampString(payload.account.accountName, 140) || 'Akun Ad Grants',
+    currencyCode: clampString(payload.account.currencyCode, 10) || 'USD',
+    monthlyGrantCapUsd: Math.max(0, Math.min(100000, payload.account.monthlyGrantCapUsd)),
+    lastSyncedAt: clampString(payload.account.lastSyncedAt, 40),
+    totalImpressions: Math.max(0, payload.account.totalImpressions),
+    totalClicks: Math.max(0, payload.account.totalClicks),
+    averageCtr: Math.max(0, Math.min(100, payload.account.averageCtr)),
+    totalSpendUsd: Math.max(0, payload.account.totalSpendUsd),
+    totalConversions: Math.max(0, payload.account.totalConversions),
+    lowQualityKeywords: Math.max(0, payload.account.lowQualityKeywords),
+    singleWordKeywords: Math.max(0, payload.account.singleWordKeywords),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (existingAccount) {
+    batch.update(accRef, accountFields);
+  } else {
+    batch.set(accRef, {
+      ownerId: uid,
+      ...accountFields,
+      createdAt: serverTimestamp(),
+    });
+  }
+
+  for (const camp of payload.campaigns.slice(0, 40)) {
+    const existing = existingCampaigns.find(
+      (c) =>
+        c.customerId === payload.account.customerId &&
+        c.googleCampaignId === camp.googleCampaignId
+    );
+    const campDocId =
+      existing?.id || `${uid}_${payload.account.customerId}_${camp.googleCampaignId}`;
+    const campRef = doc(db, 'adGrantCampaigns', campDocId);
+
+    const campFields = {
+      name: clampString(camp.name, 160) || 'Kampanye Ad Grants',
+      status: camp.status,
+      biddingStrategy: clampString(camp.biddingStrategy, 80) || 'MAXIMIZE_CONVERSIONS',
+      dailyBudgetUsd: Math.max(0, Math.min(10000, camp.dailyBudgetUsd)),
+      impressions: Math.max(0, camp.impressions),
+      clicks: Math.max(0, camp.clicks),
+      ctr: Math.max(0, Math.min(100, camp.ctr)),
+      spendUsd: Math.max(0, camp.spendUsd),
+      conversions: Math.max(0, camp.conversions),
+      linkedCampaignId: existing?.linkedCampaignId || '',
+      linkedCampaignTitle: existing?.linkedCampaignTitle || '',
+      landingUrl: existing?.landingUrl || '',
+      updatedAt: serverTimestamp(),
+    };
+
+    if (existing) {
+      batch.update(campRef, campFields);
+    } else {
+      batch.set(campRef, {
+        ownerId: uid,
+        customerId: payload.account.customerId,
+        googleCampaignId: camp.googleCampaignId,
+        ...campFields,
+        createdAt: serverTimestamp(),
+      });
+    }
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, 'batch/saveSyncedAdGrantData');
+  }
+}
+
+export async function linkAdGrantCampaignToProgram(
+  adCampaign: AdGrantCampaign,
+  fundraisingCampaign: Campaign | null,
+  landingUrl: string
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'adGrantCampaigns', adCampaign.id), {
+      name: adCampaign.name,
+      status: adCampaign.status,
+      biddingStrategy: adCampaign.biddingStrategy,
+      dailyBudgetUsd: adCampaign.dailyBudgetUsd,
+      impressions: adCampaign.impressions,
+      clicks: adCampaign.clicks,
+      ctr: adCampaign.ctr,
+      spendUsd: adCampaign.spendUsd,
+      conversions: adCampaign.conversions,
+      linkedCampaignId: fundraisingCampaign?.id || '',
+      linkedCampaignTitle: clampString(fundraisingCampaign?.title || '', 140),
+      landingUrl: clampString(landingUrl, 500),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      OperationType.UPDATE,
+      `adGrantCampaigns/${adCampaign.id}`
+    );
+  }
+}
+
+export async function updateSyncedAdCampaignStatus(
+  adCampaign: AdGrantCampaign,
+  status: AdGrantCampaignStatus
+): Promise<void> {
+  try {
+    await updateDoc(doc(db, 'adGrantCampaigns', adCampaign.id), {
+      name: adCampaign.name,
+      status,
+      biddingStrategy: adCampaign.biddingStrategy,
+      dailyBudgetUsd: adCampaign.dailyBudgetUsd,
+      impressions: adCampaign.impressions,
+      clicks: adCampaign.clicks,
+      ctr: adCampaign.ctr,
+      spendUsd: adCampaign.spendUsd,
+      conversions: adCampaign.conversions,
+      linkedCampaignId: adCampaign.linkedCampaignId,
+      linkedCampaignTitle: adCampaign.linkedCampaignTitle,
+      landingUrl: adCampaign.landingUrl,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      OperationType.UPDATE,
+      `adGrantCampaigns/${adCampaign.id}`
+    );
+  }
+}
+
+export async function saveCreatedAdGrantCampaign(
+  uid: string,
+  input: {
+    customerId: string;
+    googleCampaignId: string;
+    name: string;
+    dailyBudgetUsd: number;
+    linkedCampaign: Campaign | null;
+    landingUrl: string;
+  }
+): Promise<void> {
+  const docId = `${uid}_${input.customerId}_${input.googleCampaignId}`;
+  try {
+    await setDoc(doc(db, 'adGrantCampaigns', docId), {
+      ownerId: uid,
+      customerId: input.customerId,
+      googleCampaignId: input.googleCampaignId,
+      name: clampString(input.name, 160),
+      status: 'PAUSED',
+      biddingStrategy: 'MAXIMIZE_CONVERSIONS',
+      dailyBudgetUsd: Math.max(1, Math.min(329, input.dailyBudgetUsd)),
+      impressions: 0,
+      clicks: 0,
+      ctr: 0,
+      spendUsd: 0,
+      conversions: 0,
+      linkedCampaignId: input.linkedCampaign?.id || '',
+      linkedCampaignTitle: clampString(input.linkedCampaign?.title || '', 140),
+      landingUrl: clampString(input.landingUrl, 500),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `adGrantCampaigns/${docId}`);
+  }
+}
+
+export async function deleteAdGrantCampaign(id: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'adGrantCampaigns', id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `adGrantCampaigns/${id}`);
+  }
+}
+

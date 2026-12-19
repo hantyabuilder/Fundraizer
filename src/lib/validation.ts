@@ -172,3 +172,23 @@ export function downloadCsv(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+export function formatUsd(amount: number): string {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(safe);
+}
+
+export function normalizeCustomerIdDigits(raw: string): string {
+  return raw.replace(/\D/g, '').slice(0, 10);
+}
+
+export function formatCustomerIdDisplay(digits: string): string {
+  const clean = normalizeCustomerIdDigits(digits);
+  if (clean.length !== 10) return clean;
+  return `${clean.slice(0, 3)}-${clean.slice(3, 6)}-${clean.slice(6, 10)}`;
+}

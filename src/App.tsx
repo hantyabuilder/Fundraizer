@@ -5,12 +5,14 @@ import {
   HandCoins,
   HeartHandshake,
   LayoutDashboard,
+  Megaphone,
   Menu,
   Plus,
   Settings,
   Users,
   X,
 } from 'lucide-react';
+import { AdGrantsView } from './components/AdGrantsView';
 import { CampaignsView } from './components/CampaignsView';
 import { DisbursementsView } from './components/DisbursementsView';
 import { DonationsView } from './components/DonationsView';
@@ -46,6 +48,8 @@ import {
   updateDonor,
 } from './services/fundraisingService';
 import type {
+  AdGrantAccount,
+  AdGrantCampaign,
   Campaign,
   Disbursement,
   Donation,
@@ -60,6 +64,7 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof LayoutDashboard }[] =
   { id: 'donors', label: 'Donatur', icon: Users },
   { id: 'donations', label: 'Transaksi Donasi', icon: HandCoins },
   { id: 'disbursements', label: 'Penyaluran Dana', icon: ArrowLeftRight },
+  { id: 'adgrants', label: 'Google Ad Grants', icon: Megaphone },
   { id: 'settings', label: 'Pengaturan', icon: Settings },
 ];
 
@@ -73,6 +78,8 @@ function WorkspaceShell() {
   const [donations, setDonations] = useState<Donation[]>([]);
   const [disbursements, setDisbursements] = useState<Disbursement[]>([]);
   const [settings, setSettings] = useState<WorkspaceSetting | null>(null);
+  const [adAccounts, setAdAccounts] = useState<AdGrantAccount[]>([]);
+  const [adCampaigns, setAdCampaigns] = useState<AdGrantCampaign[]>([]);
   const [dataReady, setDataReady] = useState(false);
   const [seeding, setSeeding] = useState(false);
 
@@ -135,6 +142,12 @@ function WorkspaceShell() {
       onSettings: (s) => {
         setSettings(s);
       },
+      onAdGrantAccounts: (items) => {
+        setAdAccounts(items);
+      },
+      onAdGrantCampaigns: (items) => {
+        setAdCampaigns(items);
+      },
     });
 
     return unsubscribe;
@@ -145,7 +158,7 @@ function WorkspaceShell() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
         <div className="text-center">
           <p className="font-display text-lg font-semibold text-slate-900">
-            AmanahFund
+            Fundraizer
           </p>
           <p className="text-sm text-slate-500 mt-1">
             Memuat ruang kerja yayasan...
@@ -178,7 +191,7 @@ function WorkspaceShell() {
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 no-print">
         <div className="h-16 px-6 flex items-center border-b border-slate-200">
           <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            AmanahFund
+            Fundraizer
           </span>
         </div>
 
@@ -236,7 +249,7 @@ function WorkspaceShell() {
           <aside className="fixed inset-y-0 left-0 w-64 bg-white border-r border-slate-200 flex flex-col z-10">
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200">
               <span className="font-display text-lg font-bold text-slate-900">
-                AmanahFund
+                Fundraizer
               </span>
               <button
                 type="button"
@@ -432,6 +445,15 @@ function WorkspaceShell() {
                       },
                     })
                   }
+                />
+              )}
+
+              {activeTab === 'adgrants' && (
+                <AdGrantsView
+                  adAccounts={adAccounts}
+                  adCampaigns={adCampaigns}
+                  fundraisingCampaigns={campaigns}
+                  onNotify={showToast}
                 />
               )}
 

@@ -49,6 +49,14 @@ service cloud.firestore {
       return val is string && val.size() >= 4 && val.size() <= 40 && val.matches('^[A-Z0-9\\-]+$');
     }
 
+    function isValidCustomerId(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{10}$');
+    }
+
+    function isValidOptionalCustomerId(val) {
+      return val is string && val.size() <= 10 && (val.size() == 0 || val.matches('^\\d{10}$'));
+    }
+
     // --- Validation Blueprints ---
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'role', 'createdAt', 'updatedAt'])
@@ -196,6 +204,73 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAdGrantAccount(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerId', 'loginCustomerId', 'accountName',
+          'currencyCode', 'monthlyGrantCapUsd', 'lastSyncedAt',
+          'totalImpressions', 'totalClicks', 'averageCtr',
+          'totalSpendUsd', 'totalConversions', 'lowQualityKeywords',
+          'singleWordKeywords', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerId', 'loginCustomerId', 'accountName',
+          'currencyCode', 'monthlyGrantCapUsd', 'lastSyncedAt',
+          'totalImpressions', 'totalClicks', 'averageCtr',
+          'totalSpendUsd', 'totalConversions', 'lowQualityKeywords',
+          'singleWordKeywords', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidCustomerId(data.customerId)
+        && isValidOptionalCustomerId(data.loginCustomerId)
+        && data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 140
+        && data.currencyCode is string && data.currencyCode.size() >= 3 && data.currencyCode.size() <= 10
+        && (data.monthlyGrantCapUsd is int || data.monthlyGrantCapUsd is float) && data.monthlyGrantCapUsd >= 0 && data.monthlyGrantCapUsd <= 100000
+        && data.lastSyncedAt is string && data.lastSyncedAt.size() <= 40
+        && (data.totalImpressions is int || data.totalImpressions is float) && data.totalImpressions >= 0 && data.totalImpressions <= 1000000000
+        && (data.totalClicks is int || data.totalClicks is float) && data.totalClicks >= 0 && data.totalClicks <= 1000000000
+        && (data.averageCtr is int || data.averageCtr is float) && data.averageCtr >= 0 && data.averageCtr <= 100
+        && (data.totalSpendUsd is int || data.totalSpendUsd is float) && data.totalSpendUsd >= 0 && data.totalSpendUsd <= 1000000
+        && (data.totalConversions is int || data.totalConversions is float) && data.totalConversions >= 0 && data.totalConversions <= 10000000
+        && (data.lowQualityKeywords is int || data.lowQualityKeywords is float) && data.lowQualityKeywords >= 0 && data.lowQualityKeywords <= 100000
+        && (data.singleWordKeywords is int || data.singleWordKeywords is float) && data.singleWordKeywords >= 0 && data.singleWordKeywords <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdGrantCampaign(data) {
+      return data.keys().hasAll([
+          'ownerId', 'customerId', 'googleCampaignId', 'name',
+          'status', 'biddingStrategy', 'dailyBudgetUsd', 'impressions',
+          'clicks', 'ctr', 'spendUsd', 'conversions',
+          'linkedCampaignId', 'linkedCampaignTitle', 'landingUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'customerId', 'googleCampaignId', 'name',
+          'status', 'biddingStrategy', 'dailyBudgetUsd', 'impressions',
+          'clicks', 'ctr', 'spendUsd', 'conversions',
+          'linkedCampaignId', 'linkedCampaignTitle', 'landingUrl',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidCustomerId(data.customerId)
+        && isValidId(data.googleCampaignId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 160
+        && data.status in ['ENABLED', 'PAUSED', 'REMOVED']
+        && data.biddingStrategy is string && data.biddingStrategy.size() <= 80
+        && (data.dailyBudgetUsd is int || data.dailyBudgetUsd is float) && data.dailyBudgetUsd >= 0 && data.dailyBudgetUsd <= 10000
+        && (data.impressions is int || data.impressions is float) && data.impressions >= 0 && data.impressions <= 1000000000
+        && (data.clicks is int || data.clicks is float) && data.clicks >= 0 && data.clicks <= 1000000000
+        && (data.ctr is int || data.ctr is float) && data.ctr >= 0 && data.ctr <= 100
+        && (data.spendUsd is int || data.spendUsd is float) && data.spendUsd >= 0 && data.spendUsd <= 1000000
+        && (data.conversions is int || data.conversions is float) && data.conversions >= 0 && data.conversions <= 10000000
+        && data.linkedCampaignId is string && data.linkedCampaignId.size() <= 128 && (data.linkedCampaignId.size() == 0 || isValidId(data.linkedCampaignId))
+        && data.linkedCampaignTitle is string && data.linkedCampaignTitle.size() <= 140
+        && data.landingUrl is string && data.landingUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // --- Collection Rules ---
     match /users/{userId} {
       allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
@@ -245,11 +320,8 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (existing().ownerId == request.auth.uid && existing().status != 'selesai' && (
-            // Action: Edit campaign details
             incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'description', 'targetAmount', 'status', 'deadline', 'imageUrl', 'updatedAt']) ||
-            // Action: Sync donation totals
             incoming().diff(existing()).affectedKeys().hasOnly(['collectedAmount', 'donorCount', 'updatedAt']) ||
-            // Action: Sync disbursement totals
             incoming().diff(existing()).affectedKeys().hasOnly(['disbursedAmount', 'updatedAt'])
           ))
         );
@@ -270,9 +342,7 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (existing().ownerId == request.auth.uid && (
-            // Action: Edit donor profile
             incoming().diff(existing()).affectedKeys().hasOnly(['name', 'email', 'phone', 'segment', 'address', 'notes', 'updatedAt']) ||
-            // Action: Sync donation totals
             incoming().diff(existing()).affectedKeys().hasOnly(['totalDonated', 'donationCount', 'updatedAt'])
           ))
         );
@@ -301,7 +371,6 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (existing().ownerId == request.auth.uid && existing().status == 'menunggu' && (
-            // Action: Verify or cancel pending donation
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
           ))
         );
@@ -327,7 +396,6 @@ service cloud.firestore {
         && (
           isAdmin() ||
           (existing().ownerId == request.auth.uid && existing().status != 'tersalurkan' && (
-            // Action: Approve or mark disbursed
             incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'disbursedDate', 'updatedAt'])
           ))
         );
@@ -351,6 +419,51 @@ service cloud.firestore {
           'foundationName', 'legalNumber', 'officeAddress', 'bankAccount', 'sampleSeeded', 'updatedAt'
         ]);
       allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /adGrantAccounts/{accountId} {
+      allow get: if isValidId(accountId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(accountId) && isValidAdGrantAccount(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(accountId) && isValidAdGrantAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'customerId', 'loginCustomerId', 'accountName', 'currencyCode',
+            'monthlyGrantCapUsd', 'lastSyncedAt', 'totalImpressions', 'totalClicks',
+            'averageCtr', 'totalSpendUsd', 'totalConversions',
+            'lowQualityKeywords', 'singleWordKeywords', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerified() && isValidId(accountId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    match /adGrantCampaigns/{adCampaignId} {
+      allow get: if isValidId(adCampaignId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(adCampaignId) && isValidAdGrantCampaign(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(adCampaignId) && isValidAdGrantCampaign(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'status', 'biddingStrategy', 'dailyBudgetUsd',
+            'impressions', 'clicks', 'ctr', 'spendUsd', 'conversions',
+            'linkedCampaignId', 'linkedCampaignTitle', 'landingUrl', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerified() && isValidId(adCampaignId) && (existing().ownerId == request.auth.uid || isAdmin());
     }
   }
 }

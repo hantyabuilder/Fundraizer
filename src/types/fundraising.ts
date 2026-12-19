@@ -4,6 +4,7 @@ export type NavTab =
   | 'donors'
   | 'donations'
   | 'disbursements'
+  | 'adgrants'
   | 'settings';
 
 export type CampaignCategory =
@@ -118,6 +119,49 @@ export interface WorkspaceSetting {
   officeAddress: string;
   bankAccount: string;
   sampleSeeded: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export type AdGrantCampaignStatus = 'ENABLED' | 'PAUSED' | 'REMOVED';
+
+export interface AdGrantAccount {
+  id: string;
+  ownerId: string;
+  customerId: string;
+  loginCustomerId: string;
+  accountName: string;
+  currencyCode: string;
+  monthlyGrantCapUsd: number;
+  lastSyncedAt: string;
+  totalImpressions: number;
+  totalClicks: number;
+  averageCtr: number;
+  totalSpendUsd: number;
+  totalConversions: number;
+  lowQualityKeywords: number;
+  singleWordKeywords: number;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface AdGrantCampaign {
+  id: string;
+  ownerId: string;
+  customerId: string;
+  googleCampaignId: string;
+  name: string;
+  status: AdGrantCampaignStatus;
+  biddingStrategy: string;
+  dailyBudgetUsd: number;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  spendUsd: number;
+  conversions: number;
+  linkedCampaignId: string;
+  linkedCampaignTitle: string;
+  landingUrl: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
